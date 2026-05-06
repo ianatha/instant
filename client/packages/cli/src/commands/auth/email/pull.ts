@@ -4,6 +4,20 @@ import { Schema } from 'effect';
 import { CurrentApp } from '../../../context/currentApp.ts';
 import { InstantHttpAuthed, withCommand } from '../../../lib/http.ts';
 
+export const authEmailPullCmd = Effect.fn(function* () {
+  const { appId } = yield* CurrentApp;
+  const http = (yield* InstantHttpAuthed).pipe(withCommand('auth email pull'));
+
+  const emailState = yield* http
+    .get(`/dash/apps/${appId}/email_templates`)
+    .pipe(Effect.flatMap(HttpClientResponse.schemaBodyJson(PullEmailResponse)));
+
+  const template =
+    emailState && 'template' in emailState ? emailState.template : emailState;
+
+  yield* Effect.log(JSON.stringify(template, null, 2));
+});
+
 const NullableString = Schema.Union(Schema.String, Schema.Null);
 
 const EmailTemplate = Schema.Struct({
@@ -24,17 +38,3 @@ const PullEmailResponse = Schema.Union(
   EmailTemplate,
   Schema.Null,
 );
-
-export const authEmailPullCmd = Effect.fn(function* () {
-  const { appId } = yield* CurrentApp;
-  const http = (yield* InstantHttpAuthed).pipe(withCommand('auth email pull'));
-
-  const emailState = yield* http
-    .get(`/dash/apps/${appId}/email_templates`)
-    .pipe(Effect.flatMap(HttpClientResponse.schemaBodyJson(PullEmailResponse)));
-
-  const template =
-    emailState && 'template' in emailState ? emailState.template : emailState;
-
-  yield* Effect.log(JSON.stringify(template, null, 2));
-});

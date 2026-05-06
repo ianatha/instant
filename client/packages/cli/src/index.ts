@@ -480,7 +480,7 @@ program
 
 export const infoDef = program
   .command('info')
-  .description('Display CLI version and login status')
+  .description('Display CLI version, login status, and app info')
   .action(async () => {
     const authLayer = AuthLayerLive({
       coerce: false,
