@@ -33,6 +33,8 @@ import { authClientUpdateCmd } from './commands/auth/client/update.ts';
 import { authOriginListCmd } from './commands/auth/origin/list.ts';
 import { authOriginDeleteCmd } from './commands/auth/origin/delete.ts';
 import { authOriginAddCmd } from './commands/auth/origin/add.ts';
+import { authEmailPushCmd } from './commands/auth/email/push.ts';
+import { authEmailPullCmd } from './commands/auth/email/pull.ts';
 import { link } from './logging.ts';
 import { appListCommand } from './commands/app/list.ts';
 import { appDeleteCommand } from './commands/app/delete.ts';
@@ -391,6 +393,49 @@ export const authOriginDeleteDef = authOrigin
       ),
     );
   });
+
+const authEmail = auth.command('email');
+export const authEmailPushDef = authEmail
+  .command('push')
+  .option(
+    '-a --app <app-id>',
+    'App ID to push email settings to. Defaults to *_INSTANT_APP_ID in .env',
+  )
+  .action((opts) =>
+    runCommandEffect(
+      authEmailPushCmd().pipe(
+        Effect.provide(
+          WithAppLayer({
+            coerce: false,
+            coerceAuth: false,
+            appId: opts.app,
+            allowAdminToken: true,
+          }),
+        ),
+      ),
+    ),
+  );
+
+export const authEmailPullDef = authEmail
+  .command('pull')
+  .option(
+    '-a --app <app-id>',
+    'App ID to pull email settings from. Defaults to *_INSTANT_APP_ID in .env',
+  )
+  .action((opts) =>
+    runCommandEffect(
+      authEmailPullCmd().pipe(
+        Effect.provide(
+          WithAppLayer({
+            coerce: false,
+            coerceAuth: false,
+            appId: opts.app,
+            allowAdminToken: true,
+          }),
+        ),
+      ),
+    ),
+  );
 
 export const initWithoutFilesDef = program
   .command('init-without-files')

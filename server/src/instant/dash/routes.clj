@@ -1358,7 +1358,7 @@
                                                     :ReturnPathDomain :ReturnPathDomainCNAMEValue])))})))
 
 (defn email-template-post [req]
-  (let [{app :app user :user} (req->app-and-user! :admin req)
+  (let [{app :app user :user} (req->app-accepting-superadmin-or-ref-token! :admin :apps/write req)
         email-type (ex/get-param! req [:body :email-type] string-util/coerce-non-blank-str)
         subject (ex/get-param! req [:body :subject] string-util/coerce-non-blank-str)
         _ (ex/assert-valid! :subject subject
@@ -1373,20 +1373,27 @@
         sender-email (email/coerce (get-in req [:body :sender-email])) ;; optional
         custom-sender-name (string-util/coerce-non-blank-str (get-in req [:body :sender-name])) ;; optional
         sender-name (or custom-sender-name (:title app))
+        sender-user-id (or (:id user) (:creator_id app))
         sender (when sender-email
-                 (app-email-sender-model/sync-sender!
-                  {:app-id (:id app)
-                   :user-id (:id user)
-                   :email sender-email
-                   :name sender-name}))
+                  (app-email-sender-model/sync-sender!
+                   {:app-id (:id app)
+                    :user-id sender-user-id
+                    :email sender-email
+                    :name sender-name}))
         template (app-email-template-model/put!
                   {:app-id (:id app)
                    :email-type email-type
                    :sender-id (:id sender)
                    :name sender-name
                    :subject subject
-                   :body body})]
+                    :body body})]
     (response/ok {:id (:id template)})))
+
+(defn email-template-get [req]
+  (let [{{app-id :id} :app} (req->app-accepting-superadmin-or-ref-token! :admin :apps/read req)
+        template (app-email-template-model/get-by-app-id-and-email-type
+                  {:app-id app-id :email-type "magic-code"})]
+    (response/ok {:template template})))
 
 (comment
   (def any-app (app-model/get-by-id {:id "d8f9e0a9-b6f5-49e9-a186-eabc7fe4ddac"}))
@@ -2059,6 +2066,7 @@
   (POST "/dash/apps/:app_id/members/update" [] team-member-update-post)
 
   (GET "/dash/apps/:app_id/sender-verification" [] sender-verification-get)
+  (GET "/dash/apps/:app_id/email_templates" [] email-template-get)
   (POST "/dash/apps/:app_id/email_templates" [] email-template-post)
   (DELETE "/dash/apps/:app_id/email_templates/:id" [] email-template-delete)
 
