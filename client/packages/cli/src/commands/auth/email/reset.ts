@@ -13,9 +13,7 @@ const EmailTemplateResponse = Schema.Struct({
 
 export const authEmailResetCmd = Effect.fn(function* () {
   const { appId } = yield* CurrentApp;
-  const http = (yield* InstantHttpAuthed).pipe(
-    withCommand('auth email reset'),
-  );
+  const http = (yield* InstantHttpAuthed).pipe(withCommand('auth email reset'));
 
   const { template } = yield* http
     .get(`/dash/apps/${appId}/email_templates`)
