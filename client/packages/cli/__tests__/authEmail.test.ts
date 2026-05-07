@@ -37,6 +37,9 @@ vi.mock('../src/lib/pullPerms.ts', async () => {
 
 const { authEmailPushCmd } = await import('../src/commands/auth/email/push.ts');
 const { authEmailPullCmd } = await import('../src/commands/auth/email/pull.ts');
+const { authEmailResetCmd } = await import(
+  '../src/commands/auth/email/reset.ts'
+);
 
 let logs: string[] = [];
 let requests: {
@@ -188,6 +191,51 @@ describe('auth email pull', () => {
     expect(mocks.writeTypescript).not.toHaveBeenCalled();
     expect(logs.join('\n')).toContain(
       'No email template configured. Skipping.',
+    );
+  });
+});
+
+describe('auth email reset', () => {
+  test('deletes the configured remote template', async () => {
+    pullTemplate = {
+      id: 'template-1',
+      app_id: 'test-app',
+      email_type: 'magic-code',
+      subject: 'Welcome',
+      name: 'Instant',
+      email: null,
+      postmark_id: null,
+      body: '<p>Hello</p>',
+    };
+
+    await run(authEmailResetCmd());
+
+    expect(requests).toEqual([
+      expect.objectContaining({
+        method: 'GET',
+        url: '/dash/apps/test-app/email_templates',
+      }),
+      expect.objectContaining({
+        method: 'DELETE',
+        url: '/dash/apps/test-app/email_templates/template-1',
+      }),
+    ]);
+    expect(logs.join('\n')).toContain('Email template reset.');
+  });
+
+  test('skips reset when no remote template exists', async () => {
+    pullTemplate = null;
+
+    await run(authEmailResetCmd());
+
+    expect(requests).toEqual([
+      expect.objectContaining({
+        method: 'GET',
+        url: '/dash/apps/test-app/email_templates',
+      }),
+    ]);
+    expect(logs.join('\n')).toContain(
+      'No email template configured. Nothing to reset.',
     );
   });
 });

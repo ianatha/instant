@@ -1408,7 +1408,7 @@
   (email-template-delete (assoc-in (fixtures/mock-app-req any-app) [:params :id] tmpl-id)))
 
 (defn email-template-delete [req]
-  (let [{app :app} (req->app-and-user! req)
+  (let [{app :app} (req->app-accepting-superadmin-or-ref-token! :admin :apps/write req)
         id (ex/get-param! req [:params :id] uuid-util/coerce)]
     (app-email-template-model/delete-by-id! {:id id :app-id (:id app)})
     (response/ok {})))
