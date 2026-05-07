@@ -1,6 +1,10 @@
 import { Effect } from 'effect';
 import { pushEmail } from '../../../lib/email.ts';
 
-export const authEmailPushCmd = Effect.fn(function* () {
-  yield* pushEmail;
+type AuthEmailPushOpts = {
+  file?: string;
+};
+
+export const authEmailPushCmd = Effect.fn(function* (opts: AuthEmailPushOpts) {
+  yield* pushEmail(opts.file);
 });

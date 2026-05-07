@@ -185,8 +185,8 @@ export function getPermsReadCandidates(): ConfigCandidate[] {
   return candidates;
 }
 
-export function getEmailReadCandidates(): ConfigCandidate[] {
-  const existing = getEnvEmailPathWithLogging();
+export function getEmailReadCandidates(emailPath?: string): ConfigCandidate[] {
+  const existing = emailPath ?? getEnvEmailPathWithLogging();
   if (existing) {
     return [{ files: existing, transform: transformImports }];
   }

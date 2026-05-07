@@ -421,8 +421,8 @@ export async function readLocalSchemaFile() {
   return { path: relativePath, schema: res.config };
 }
 
-export async function readLocalEmailFile() {
-  const readCandidates = getEmailReadCandidates();
+export async function readLocalEmailFile(emailPath) {
+  const readCandidates = getEmailReadCandidates(emailPath);
   const res = await loadConfig({
     sources: readCandidates,
     merge: false,
