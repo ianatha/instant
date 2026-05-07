@@ -426,9 +426,13 @@ export const authEmailPullDef = authEmail
     '-a --app <app-id>',
     'App ID to pull email settings from. Defaults to *_INSTANT_APP_ID in .env',
   )
+  .option(
+    '-f --file <path>',
+    'Path to instant.email.ts. Defaults to INSTANT_EMAIL_FILE_PATH or auto-discovery.',
+  )
   .action((opts) =>
     runCommandEffect(
-      authEmailPullCmd().pipe(
+      authEmailPullCmd({ file: opts.file }).pipe(
         Effect.provide(
           WithAppLayer({
             coerce: false,
