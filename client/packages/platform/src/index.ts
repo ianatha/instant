@@ -27,6 +27,11 @@ import { ProgressPromise } from './ProgressPromise.ts';
 import { i, type InstantRules } from '@instantdb/core';
 import { exchangeCodeForToken, exchangeRefreshToken } from './serverOAuth.ts';
 import { clerkDomainFromPublishableKey } from './clerk.ts';
+import {
+  defaultMagicCodeEmailConfig,
+  defaultMagicCodeEmailHtml,
+  defaultMagicCodeEmailSubject,
+} from './email.ts';
 
 export {
   type InstantAPIPlatformSchema,
@@ -51,6 +56,9 @@ export {
   exchangeCodeForToken,
   exchangeRefreshToken,
   clerkDomainFromPublishableKey,
+  defaultMagicCodeEmailConfig,
+  defaultMagicCodeEmailHtml,
+  defaultMagicCodeEmailSubject,
   i,
 };
 

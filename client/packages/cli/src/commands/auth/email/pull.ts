@@ -1,4 +1,5 @@
 import { HttpClientResponse, Path } from '@effect/platform';
+import { defaultMagicCodeEmailConfig } from '@instantdb/platform';
 import { Effect, Schema } from 'effect';
 import { CurrentApp } from '../../../context/currentApp.ts';
 import { ProjectInfo } from '../../../context/projectInfo.ts';
@@ -39,6 +40,13 @@ const PullEmailResponse = Schema.Union(
   Schema.Null,
 );
 
+type EmailConfig = {
+  subject: string;
+  from: string;
+  fromAddress: string | undefined;
+  body: string;
+};
+
 const pullEmail = (emailPath?: string) =>
   Effect.gen(function* () {
     yield* Effect.log('Pulling email template...');
@@ -57,9 +65,14 @@ const pullEmail = (emailPath?: string) =>
     const template =
       emailState && 'template' in emailState ? emailState.template : emailState;
 
+    const emailConfig = template
+      ? templateToEmailConfig(template)
+      : defaultMagicCodeEmailConfig.authEmail;
+
     if (!template) {
-      yield* Effect.log('No email template configured. Skipping.');
-      return;
+      yield* Effect.log(
+        'No custom email template configured. Writing defaults.',
+      );
     }
 
     const prevEmailFile = yield* Effect.tryPromise({
@@ -90,22 +103,29 @@ const pullEmail = (emailPath?: string) =>
 
     yield* writeTypescript(
       fullEmailPath,
-      generateEmailTypescriptFile(template),
+      generateEmailTypescriptFile(emailConfig),
     );
     yield* Effect.log('Wrote email template to ' + shortEmailPath);
   });
 
-const generateEmailTypescriptFile = (template: typeof EmailTemplate.Type) => {
-  const fromAddress = template.email
-    ? JSON.stringify(template.email)
+const templateToEmailConfig = (template: typeof EmailTemplate.Type) => ({
+  subject: template.subject,
+  from: template.name,
+  fromAddress: template.email ?? undefined,
+  body: template.body,
+});
+
+const generateEmailTypescriptFile = (emailConfig: EmailConfig) => {
+  const fromAddress = emailConfig.fromAddress
+    ? JSON.stringify(emailConfig.fromAddress)
     : 'undefined';
 
   return `const email = {
   authEmail: {
-    subject: ${JSON.stringify(template.subject)},
-    from: ${JSON.stringify(template.name)},
+    subject: ${JSON.stringify(emailConfig.subject)},
+    from: ${JSON.stringify(emailConfig.from)},
     fromAddress: ${fromAddress},
-    body: ${toTemplateLiteral(template.body)},
+    body: ${toTemplateLiteral(emailConfig.body)},
   },
 };
 

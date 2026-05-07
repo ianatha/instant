@@ -6,6 +6,7 @@ import {
 import { NodeContext } from '@effect/platform-node';
 import { Effect, Layer, Logger } from 'effect';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { defaultMagicCodeEmailConfig } from '@instantdb/platform';
 import { CurrentApp } from '../src/context/currentApp.ts';
 import { ProjectInfo } from '../src/context/projectInfo.ts';
 import { InstantHttpAuthed } from '../src/lib/http.ts';
@@ -182,15 +183,25 @@ describe('auth email pull', () => {
     );
   });
 
-  test('skips writing when no remote template exists', async () => {
+  test('writes default email settings when no remote template exists', async () => {
     mocks.readLocalEmailFile.mockResolvedValue(undefined);
     pullTemplate = null;
 
     await run(authEmailPullCmd({ file: 'custom.email.ts' }));
 
-    expect(mocks.writeTypescript).not.toHaveBeenCalled();
+    expect(mocks.writeTypescript).toHaveBeenCalledTimes(1);
+
+    const [path, content] = mocks.writeTypescript.mock.calls[0];
+    expect(path).toBe('/project/custom.email.ts');
+    expect(content).toContain(
+      `subject: ${JSON.stringify(defaultMagicCodeEmailConfig.authEmail.subject)}`,
+    );
+    expect(content).toContain('from: ""');
+    expect(content).toContain('fromAddress: undefined');
+    expect(content).toContain('{code}');
+    expect(content).toContain('{app_title}');
     expect(logs.join('\n')).toContain(
-      'No email template configured. Skipping.',
+      'No custom email template configured. Writing defaults.',
     );
   });
 });
